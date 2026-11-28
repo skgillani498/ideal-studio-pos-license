@@ -1,0 +1,9 @@
+{
+  "client_id": "ideal_studio_pos_main",
+  "status": "ACTIVE",
+  "lock_message": "System License Suspended: Payment clearance required. Please contact 0332-5436545.",
+  "latest_version": "1.0.0",
+  "update_url": "",
+  "release_notes": "Official Release v1.0.0 with Touch 65 Barcode Gun support.",
+  "offline_days_allowed": 5
+}
