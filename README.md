@@ -1,0 +1,1 @@
+# ideal-studio-pos-license
