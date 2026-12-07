@@ -77,7 +77,33 @@ def api_license_update_apply():
     if not update_url:
         return jsonify({'success': False, 'message': 'No update URL found in latest version manifest.'}), 400
     success, msg = license_manager.apply_auto_update(update_url)
-    return jsonify({'success': success, 'message': msg, 'state': license_manager.get_license_state()})
+    if success:
+        def _delayed_restart():
+            import subprocess
+            import time as _t
+            _t.sleep(0.8)
+            pythonw = os.path.join(BASE_DIR, 'python_runtime', 'pythonw.exe')
+            exe_path = pythonw if os.path.exists(pythonw) else sys.executable
+            app_script = os.path.join(BASE_DIR, 'app.py')
+            cmd = (
+                f'ping 127.0.0.1 -n 2 >nul & '
+                f'start "" /b "{exe_path}" "{app_script}"'
+            )
+            creationflags = 0x08000000 | 0x00000008  # CREATE_NO_WINDOW | DETACHED_PROCESS
+            try:
+                subprocess.Popen(
+                    ['cmd.exe', '/c', cmd],
+                    cwd=BASE_DIR,
+                    creationflags=creationflags,
+                    close_fds=True
+                )
+            except Exception:
+                pass
+            _t.sleep(0.3)
+            os._exit(0)
+
+        threading.Thread(target=_delayed_restart, daemon=True).start()
+    return jsonify({'success': success, 'message': msg, 'restarting': success, 'state': license_manager.get_license_state()})
 
 @app.route('/api/license/config', methods=['POST'])
 def api_license_config():

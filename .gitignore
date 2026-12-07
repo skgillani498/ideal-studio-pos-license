@@ -12,6 +12,7 @@ startup_error.log
 # Temporary update artifacts & compiled binaries
 temp_update.zip
 IdealStudioServer.exe
+python_runtime/
 dist/
 build/
 *.spec

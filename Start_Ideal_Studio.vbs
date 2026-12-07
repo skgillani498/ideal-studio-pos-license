@@ -26,9 +26,11 @@ If Err.Number = 0 Then
 End If
 Err.Clear
 
-' 2. If not running, launch IdealStudioServer.exe (standalone native binary)
+' 2. If not running, launch portable Python runtime silently (Zero console flash!)
 If Not isRunning Then
-    If FSO.FileExists(currentDir & "\IdealStudioServer.exe") Then
+    If FSO.FileExists(currentDir & "\python_runtime\pythonw.exe") Then
+        WshShell.Run """" & currentDir & "\python_runtime\pythonw.exe"" """ & currentDir & "\app.py""", 0, False
+    ElseIf FSO.FileExists(currentDir & "\IdealStudioServer.exe") Then
         WshShell.Run """" & currentDir & "\IdealStudioServer.exe""", 0, False
     Else
         WshShell.Run "pythonw.exe app.py", 0, False

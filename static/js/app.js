@@ -1946,7 +1946,16 @@ async function applySoftwareUpdate() {
     const result = await res.json();
     if (result.success) {
       playSound('success');
-      alert('🎉 ' + result.message + '\n\nPlease restart the POS to run the updated version.');
+      if (btn) btn.innerHTML = '<span>🔄 Restarting POS Server... Please wait</span>';
+      // Wait for auto-restarted server to come back online
+      for (let i = 0; i < 16; i++) {
+        await new Promise(r => setTimeout(r, 800));
+        try {
+          const ping = await fetch('/api/system/info', { cache: 'no-store' });
+          if (ping.ok) break;
+        } catch (e) {}
+      }
+      alert('🎉 ' + result.message + '\n\nSystem updated & restarted successfully!');
       closeUpdateModal();
       location.reload();
     } else {
