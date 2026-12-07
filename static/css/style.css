@@ -1,0 +1,175 @@
+/* Custom styling for Ideal Studio POS */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --secondary: #0ea5e9;
+  --accent: #10b981;
+  --bg-main: #f8fafc;
+  --card-bg: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --border-color: #e2e8f0;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mono-font {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Glassmorphism touches */
+.glass-header {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+}
+
+/* Active tab indicators */
+.tab-btn.active {
+  background-color: #4f46e5;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+}
+
+/* Sticker Label Formats */
+.sticker-label {
+  width: 48mm;
+  height: 25mm;
+  padding: 2mm 3mm;
+  border: 1px dashed #cbd5e1;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  page-break-inside: avoid;
+}
+
+.sticker-label-tiny {
+  width: 40mm;
+  height: 22mm;
+  padding: 1.5mm 2mm;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+/* Scanner target animation */
+.scanner-laser {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444, 0 0 12px #ef4444;
+  animation: scanLaser 1.8s infinite ease-in-out;
+}
+
+@keyframes scanLaser {
+  0% { top: 10%; opacity: 0.8; }
+  50% { top: 90%; opacity: 1; }
+  100% { top: 10%; opacity: 0.8; }
+}
+
+/* ===================================================
+   PRINT STYLES: RECEIPT & STICKERS
+   =================================================== */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  
+  /* Print Receipt Mode */
+  body.printing-receipt #printable-receipt,
+  body.printing-receipt #printable-receipt * {
+    visibility: visible;
+  }
+  body.printing-receipt #printable-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 78mm;
+    margin: 0;
+    padding: 2mm;
+    display: block !important;
+  }
+  
+  /* Print Single Sticker Mode */
+  body.printing-single-sticker #single-sticker-print-area,
+  body.printing-single-sticker #single-sticker-print-area * {
+    visibility: visible;
+  }
+  body.printing-single-sticker #single-sticker-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 50mm;
+    margin: 0;
+    padding: 0;
+    display: block !important;
+  }
+  
+  /* Print Sheet of Stickers Mode */
+  body.printing-stickers-sheet #stickers-sheet-area,
+  body.printing-stickers-sheet #stickers-sheet-area * {
+    visibility: visible;
+  }
+  body.printing-stickers-sheet #stickers-sheet-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 10mm;
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 4mm;
+  }
+  
+  /* Print Report Mode */
+  body.printing-report #printable-report,
+  body.printing-report #printable-report * {
+    visibility: visible;
+  }
+  body.printing-report #printable-report {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 10mm;
+    display: block !important;
+  }
+
+  @page {
+    margin: 0;
+    size: auto;
+  }
+}

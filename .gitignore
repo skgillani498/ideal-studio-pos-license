@@ -1,0 +1,17 @@
+# Database & backups (Never overwrite client live data)
+ideal_studio.db
+backups/
+
+# Python cache & logs
+__pycache__/
+*.pyc
+*.pyo
+*.log
+startup_error.log
+
+# Temporary update artifacts & compiled binaries
+temp_update.zip
+IdealStudioServer.exe
+dist/
+build/
+*.spec

@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ideal Studio - POS & Inventory System</title>
+  <!-- Offline Tailwind CSS -->
+  <script src="/static/libs/tailwind.js"></script>
+  <!-- Custom Styling & Print Layouts -->
+  <link rel="stylesheet" href="/static/css/style.css">
+  <!-- Offline Barcode & QR Code Generators & Scanner -->
+  <script src="/static/libs/qrcode.min.js"></script>
+  <script src="/static/libs/html5-qrcode.min.js"></script>
+  <script src="/static/libs/JsBarcode.all.min.js"></script>
+</head>
+<body class="min-h-screen bg-slate-50 flex flex-col text-slate-800 antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- ================= TOP NAVIGATION BAR ================= -->
+  <header class="glass-header sticky top-0 z-30 px-4 py-3 shadow-sm border-b border-slate-200">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Brand & Title -->
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+            Ideal Studio <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-semibold uppercase">POS & Inventory</span>
+          </h1>
+          <p class="text-xs text-slate-500">Fast Billing, Inventory & Sales Tracking</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center bg-slate-100 p-1 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 shadow-inner flex-wrap gap-1">
+        <button id="nav-pos" onclick="switchTab('pos')" class="tab-btn active px-3 sm:px-4 py-2 rounded-lg transition-all flex items-center gap-1.5 sm:gap-2">
+          <span>🛒</span> <span>Sales Counter (POS)</span>
+        </button>
+        <button id="nav-inventory" onclick="switchTab('inventory')" class="tab-btn px-3 sm:px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5 sm:gap-2">
+          <span>📦</span> <span>Stock & Inventory</span> <span id="lock-badge-inventory" class="text-[10px]">🔒</span>
+        </button>
+        <button id="nav-reports" onclick="switchTab('reports')" class="tab-btn px-3 sm:px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5 sm:gap-2">
+          <span>📊</span> <span>Reports & Analytics</span> <span id="lock-badge-reports" class="text-[10px]">🔒</span>
+        </button>
+        <button id="nav-terminals" onclick="switchTab('terminals')" class="tab-btn px-3 sm:px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5 sm:gap-2">
+          <span>💻</span> <span>Connected Systems</span> <span id="lock-badge-terminals" class="text-[10px]">🔒</span>
+        </button>
+        <button id="nav-stickers" onclick="switchTab('stickers')" class="tab-btn px-3 sm:px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5 sm:gap-2">
+          <span>🏷️</span> <span>Barcode & Labels</span>
+        </button>
+        <button id="nav-network" onclick="switchTab('network')" class="tab-btn px-2.5 sm:px-3 py-2 rounded-lg text-emerald-700 hover:text-emerald-900 transition-all flex items-center gap-1 bg-emerald-50 border border-emerald-200">
+          <span>📶</span> <span class="font-bold text-[11px] sm:text-xs">Multi-PC LAN</span>
+        </button>
+      </nav>
+
+      <!-- Network, Password & Lock Actions -->
+      <div class="flex items-center gap-2">
+        <!-- Auto Update Available Pill (Hidden by default, shown when update ready) -->
+        <button id="btn-update-available-pill" onclick="openUpdateModal()" class="hidden px-2.5 py-1.5 rounded-lg border text-xs font-bold items-center gap-1.5 transition-all bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700 shadow-sm animate-pulse">
+          <span>🚀</span>
+          <span>Update Available!</span>
+        </button>
+
+        <!-- Promotional Services Button -->
+        <button onclick="openWelcomeModal()" class="px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-all bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 shadow-xs">
+          <span>✨</span>
+          <span>AK Nexus</span>
+        </button>
+
+        <!-- Change PIN button (visible when admin unlocked) -->
+        <button id="change-pin-btn" onclick="openChangePinModal()" class="hidden px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-all bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200">
+          <span>🔑</span>
+          <span>Change PIN</span>
+        </button>
+
+        <!-- Live IP Indicator -->
+        <button onclick="switchTab('network')" title="Click to view Multi-PC setup" class="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-600 shadow-sm hover:border-indigo-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="top-ip-display">Connecting...</span>
+        </button>
+
+        <!-- Admin PIN Status -->
+        <button id="admin-lock-btn" onclick="toggleAdminLock()" class="px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-all bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100">
+          <span id="admin-lock-icon">🔒</span>
+          <span id="admin-lock-text">Admin Locked</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTENT CONTAINER ================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
+
+    <!-- ================= VIEW 1: SALE COUNTER (SHOP KEEPER) ================= -->
+    <section id="view-pos" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Catalog & Scanner Column (7 Cols) -->
+      <div class="lg:col-span-7 flex flex-col gap-4">
+        
+        <!-- Search & Scanner Bar -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-3 items-center">
+          
+          <!-- Barcode Gun Status Badge -->
+          <div id="barcode-gun-status-badge" class="w-full sm:w-auto px-3.5 py-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl font-bold flex items-center justify-center gap-2 shadow-sm transition-all select-none shrink-0">
+            <span class="relative flex h-3 w-3">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+            </span>
+            <span class="text-xs tracking-tight">🔫 Touch 65 Scanner Connected</span>
+          </div>
+
+
+          <!-- Search Input -->
+          <div class="relative w-full">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </span>
+            <input type="text" id="pos-search-input" oninput="handlePosSearch()" placeholder="Scan with Barcode Gun or type item name / SKU... (Enter to add)" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm outline-none transition font-medium">
+          </div>
+          
+        </div>
+
+        <!-- Category Filters -->
+        <div id="category-pills" class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <button onclick="filterPosCategory('All')" class="cat-pill active px-4 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm transition">All</button>
+          <!-- Dynamic categories injected here -->
+        </div>
+
+        <!-- Products Grid -->
+        <div id="pos-products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto max-h-[620px] pr-1">
+          <!-- Dynamic items rendered here -->
+        </div>
+
+      </div>
+
+      <!-- Active Cart & Billing Column (5 Cols) -->
+      <div class="lg:col-span-5 flex flex-col">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col h-full overflow-hidden">
+          
+          <!-- Cart Header -->
+          <div class="p-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+            <div class="flex items-center gap-2">
+              <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-1.5">
+                <span>🛒 Current Bill</span>
+                <span id="cart-items-count" class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-semibold">0 items</span>
+              </h2>
+            </div>
+            <!-- Station / Counter Selector -->
+            <div class="flex items-center gap-1 text-xs">
+              <span class="text-slate-500 font-bold">💻 Counter:</span>
+              <select id="active-terminal-select" onchange="changeActiveTerminal(this.value)" class="px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-indigo-700 outline-none focus:border-indigo-500 cursor-pointer shadow-2xs">
+                <!-- Injected dynamically -->
+              </select>
+              <button onclick="clearCart()" class="text-xs text-rose-600 hover:text-rose-800 font-semibold px-2 py-1 rounded hover:bg-rose-50 transition ml-1">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Customer Info Bar (Optional) -->
+          <div class="px-4 py-2 bg-slate-100/70 border-b border-slate-200 flex items-center gap-2 text-xs">
+            <input type="text" id="customer-name-input" placeholder="Customer Name (Optional)" class="w-1/2 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg outline-none focus:border-indigo-500 font-medium">
+            <input type="text" id="customer-phone-input" placeholder="Phone Number" class="w-1/2 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg outline-none focus:border-indigo-500 font-medium">
+          </div>
+
+          <!-- Cart Items List (Scrollable) -->
+          <div id="cart-items-list" class="flex-1 p-4 overflow-y-auto min-h-[220px] max-h-[320px] divide-y divide-slate-100 space-y-2">
+            <div class="h-full flex flex-col items-center justify-center text-slate-400 py-10">
+              <svg class="w-12 h-12 mb-2 stroke-current opacity-40" fill="none" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+              </svg>
+              <p class="text-sm font-medium">Cart is currently empty</p>
+              <p class="text-xs text-slate-400 mt-0.5">Scan with Barcode Gun or click items to sell</p>
+            </div>
+          </div>
+
+          <!-- Billing Summary Calculation -->
+          <div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-col gap-3">
+            
+            <!-- Subtotal & Discount -->
+            <div class="space-y-1.5 text-sm">
+              <div class="flex justify-between text-slate-600">
+                <span>Subtotal:</span>
+                <span id="cart-subtotal" class="font-semibold text-slate-800">Rs. 0</span>
+              </div>
+              <div class="flex items-center justify-between text-slate-600">
+                <span>Discount (Rs.):</span>
+                <input type="number" id="cart-discount" oninput="calculateBillTotals()" value="0" min="0" class="w-24 text-right px-2 py-1 bg-white border border-slate-300 rounded-lg text-sm font-medium outline-none focus:border-indigo-500">
+              </div>
+            </div>
+
+            <!-- Net Total Amount -->
+            <div class="flex justify-between items-center py-2 px-3 bg-indigo-50/80 rounded-xl border border-indigo-100">
+              <span class="font-bold text-slate-800 text-sm">Total Payable:</span>
+              <span id="cart-net-total" class="font-extrabold text-2xl text-indigo-700">Rs. 0</span>
+            </div>
+
+            <!-- Payment Method & Cash Received -->
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <label class="block text-slate-500 font-medium mb-1">Payment Method</label>
+                <select id="cart-payment-method" onchange="handlePaymentMethodChange()" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg font-semibold outline-none focus:border-indigo-500">
+                  <option value="Cash">💵 Cash</option>
+                  <option value="EasyPaisa">📱 EasyPaisa</option>
+                  <option value="JazzCash">📲 JazzCash</option>
+                  <option value="Card">💳 Debit/Credit Card</option>
+                  <option value="Bank">🏦 Bank Transfer</option>
+                </select>
+              </div>
+
+              <div id="cash-calc-box">
+                <label class="block text-slate-500 font-medium mb-1">Cash Received (Rs.)</label>
+                <input type="number" id="cash-received-input" oninput="calculateChangeReturn()" placeholder="e.g. 1000" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg font-semibold outline-none focus:border-indigo-500">
+              </div>
+            </div>
+
+            <!-- Change Return Box -->
+            <div id="change-return-display" class="hidden flex justify-between items-center px-3 py-1.5 bg-emerald-50 text-emerald-800 rounded-lg text-xs font-semibold border border-emerald-200">
+              <span>Change to Return:</span>
+              <span id="change-return-amount" class="text-sm font-bold">Rs. 0</span>
+            </div>
+
+            <!-- Checkout Action Button -->
+            <button id="checkout-btn" onclick="submitSale()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-200 transition active:scale-98">
+              <span>✅ Complete Sale & Print Bill</span>
+            </button>
+
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= VIEW 2: INVENTORY & STOCK MANAGEMENT (ADMIN) ================= -->
+    <section id="view-inventory" class="hidden flex flex-col gap-6">
+      
+      <!-- Inventory Header & Action Row -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Inventory Management</h2>
+          <p class="text-xs text-slate-500">Add products, update prices, track stock, and generate tiny QR labels</p>
+        </div>
+
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <!-- Low Stock Filter Toggle -->
+          <button id="btn-low-stock-toggle" onclick="toggleLowStockFilter()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition">
+            <span>⚠️ Low Stock Only</span>
+          </button>
+
+          <!-- Print All Labels Sheet -->
+          <button onclick="openBatchStickersModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+            <span>🖨️ Print All Stickers Sheet</span>
+          </button>
+
+          <!-- Add Item Button -->
+          <button onclick="openAddItemModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-md shadow-indigo-100 transition">
+            <span>➕ Add New Product</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Inventory Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+          <input type="text" id="inventory-search-input" oninput="loadInventoryTable()" placeholder="Search inventory by name or SKU..." class="w-full max-w-sm px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs outline-none focus:border-indigo-500 font-medium">
+          <span id="inventory-count-badge" class="text-xs font-bold text-slate-500">Loading items...</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-100/70 text-slate-600 uppercase font-bold tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">SKU / Code</th>
+                <th class="py-3 px-4">Item Name</th>
+                <th class="py-3 px-4">Category</th>
+                <th id="inv-th-cost" class="py-3 px-4">Cost Price</th>
+                <th class="py-3 px-4">Selling Price</th>
+                <th class="py-3 px-4">In Stock</th>
+                <th class="py-3 px-4">QR Sticker</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table-body" class="divide-y divide-slate-100 font-medium text-slate-700">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= VIEW 3: SALES REPORTS & ANALYTICS (ADMIN) ================= -->
+    <section id="view-reports" class="hidden flex flex-col gap-6">
+      
+      <!-- Date Filter Bar -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Sales & Profit Reports</h2>
+          <p class="text-xs text-slate-500">Track daily revenue, item margins, payment breakdown & export invoices</p>
+        </div>
+
+        <!-- Filter Buttons -->
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+          <button onclick="setReportDateRange('today')" class="report-range-btn active px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition">Today</button>
+          <button onclick="setReportDateRange('yesterday')" class="report-range-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Yesterday</button>
+          <button onclick="setReportDateRange('7days')" class="report-range-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Last 7 Days</button>
+          <button onclick="setReportDateRange('this_month')" class="report-range-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">This Month</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="exportReportCSV()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+            <span>📥 Export Excel (CSV)</span>
+          </button>
+          <button onclick="printReportSummary()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+            <span>🖨️ Print Report</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <!-- Revenue -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+          <span class="text-xs font-bold text-slate-400 uppercase">Total Sales (Revenue)</span>
+          <span id="rep-total-revenue" class="text-2xl font-black text-slate-900 mt-1">Rs. 0</span>
+          <span class="text-[11px] text-slate-500 mt-1">Net customer payments</span>
+        </div>
+        <!-- Profit -->
+        <div class="bg-white p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 shadow-sm flex flex-col">
+          <span class="text-xs font-bold text-emerald-700 uppercase">Total Net Profit</span>
+          <span id="rep-total-profit" class="text-2xl font-black text-emerald-700 mt-1">Rs. 0</span>
+          <span id="rep-profit-margin" class="text-[11px] text-emerald-600 font-semibold mt-1">0% Margin</span>
+        </div>
+        <!-- Total Invoices -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+          <span class="text-xs font-bold text-slate-400 uppercase">Invoices / Orders</span>
+          <span id="rep-total-orders" class="text-2xl font-black text-slate-900 mt-1">0</span>
+          <span class="text-[11px] text-slate-500 mt-1">Completed transactions</span>
+        </div>
+        <!-- Discounts -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+          <span class="text-xs font-bold text-slate-400 uppercase">Total Discounts</span>
+          <span id="rep-total-discounts" class="text-2xl font-black text-amber-600 mt-1">Rs. 0</span>
+          <span class="text-[11px] text-slate-500 mt-1">Given to customers</span>
+        </div>
+      </div>
+
+      <!-- Invoices History Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <h3 class="font-bold text-sm text-slate-800">Sales Invoices History</h3>
+          <span id="rep-invoices-count" class="text-xs text-slate-500 font-semibold">0 records</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-100/70 text-slate-600 uppercase font-bold tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Invoice #</th>
+                <th class="py-3 px-4">Date & Time</th>
+                <th class="py-3 px-4">Customer</th>
+                <th class="py-3 px-4">Counter / PC</th>
+                <th class="py-3 px-4">Payment</th>
+                <th class="py-3 px-4">Total Amount</th>
+                <th class="py-3 px-4">Profit</th>
+                <th class="py-3 px-4 text-right">Receipt</th>
+              </tr>
+            </thead>
+            <tbody id="invoices-table-body" class="divide-y divide-slate-100 font-medium text-slate-700">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= VIEW 4: TINY QR STICKER CENTER ================= -->
+    <section id="view-stickers" class="hidden flex flex-col gap-6">
+      
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Tiny QR Sticker Center</h2>
+          <p class="text-xs text-slate-500">Print ultra-compact QR stickers for photo prints, frames, and studio products</p>
+        </div>
+        <button onclick="printStickerSheet()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-md shadow-indigo-100 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+          <span>Print All Stickers Sheet (A4 / Label Roll)</span>
+        </button>
+      </div>
+
+      <!-- Stickers Grid Preview -->
+      <div id="stickers-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <!-- Dynamically populated tiny stickers -->
+      </div>
+
+    </section>
+
+    <!-- ================= VIEW 5: MULTI-PC LAN & NETWORK ACCESS GUIDE ================= -->
+    <section id="view-network" class="hidden flex flex-col gap-6">
+      
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-2xl">
+            📶
+          </div>
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Multi-System Network Setup (Local Wi-Fi)</h2>
+            <p class="text-xs text-emerald-700 font-semibold">100% Free & Offline — Share Live Data with Zero Server Subscription Fees</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+          
+          <!-- Instructions Card in English -->
+          <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 flex flex-col gap-3 text-sm text-slate-700 leading-relaxed">
+            <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+              <span>📋 Step-by-Step Setup Guide:</span>
+            </h3>
+
+            <div class="space-y-3 mt-1">
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">1</span>
+                <div>
+                  <p class="font-semibold text-slate-800">Connect All Devices to the Same Local Wi-Fi Router</p>
+                  <p class="text-xs text-slate-500">Ensure the Main PC (Server) and cashier computers/tablets are connected to the same local shop Wi-Fi network.</p>
+                </div>
+              </div>
+
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">2</span>
+                <div>
+                  <p class="font-semibold text-slate-800">Keep the POS Running on the Main PC</p>
+                  <p class="text-xs text-slate-500">The database resides on the Main PC. The server operates quietly in the background without any console window.</p>
+                </div>
+              </div>
+
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">3</span>
+                <div>
+                  <p class="font-semibold text-slate-800">Open This Web Address on Other Computers / Tablets / Phones:</p>
+                  <div class="mt-2 p-3 bg-white border border-indigo-200 rounded-xl flex items-center justify-between gap-2 shadow-sm">
+                    <span id="guide-network-url" class="font-mono font-bold text-indigo-700 text-sm select-all">http://...</span>
+                    <button onclick="copyNetworkUrl()" class="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold transition">
+                      Copy Link
+                    </button>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1">Open Google Chrome or Microsoft Edge on other PCs and enter the link above.</p>
+                </div>
+              </div>
+
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">4</span>
+                <div>
+                  <p class="font-semibold text-slate-800">Real-Time Synchronization with Zero Delay</p>
+                  <p class="text-xs text-slate-500">Any inventory added by Admin or any sale made by Cashiers syncs instantly across all connected stations with zero delay.</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Network QR Code & Direct Scan Card -->
+          <div class="bg-indigo-50/50 p-5 rounded-2xl border border-indigo-100 flex flex-col items-center justify-center text-center">
+            <span class="text-xs uppercase font-extrabold tracking-wider text-indigo-600 mb-1">Mobile / Tablet Fast Access</span>
+            <h4 class="font-bold text-slate-800 text-sm mb-4">Scan with Camera to Open Instantly on Mobile</h4>
+            
+            <div id="network-qr-container" class="p-4 bg-white rounded-2xl shadow-md border border-slate-200 mb-3">
+              <!-- QR will be generated here -->
+            </div>
+
+            <p class="text-xs text-slate-600 font-medium">Cashiers using a smartphone or tablet can scan this QR code to access the billing counter immediately.</p>
+            
+            <div class="mt-4 p-3 bg-amber-50 rounded-xl border border-amber-200 text-left text-xs text-amber-800">
+              <span class="font-bold">💡 Offline Benefit:</span> Zero monthly cloud fees! Even if your internet connection is down, all devices communicate seamlessly through your local Wi-Fi router.
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= VIEW 6: CONNECTED SYSTEMS & COUNTERS (ADMIN) ================= -->
+    <section id="view-terminals" class="hidden flex flex-col gap-6">
+      
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Connected Systems & Counter Management</h2>
+          <p class="text-xs text-slate-500">Admin can add, rename or remove systems. Every sale is tracked with its counter name.</p>
+        </div>
+
+        <button onclick="openAddTerminalModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-md shadow-indigo-100 transition">
+          <span>➕ Add New Counter / System</span>
+        </button>
+      </div>
+
+      <!-- Terminals Grid -->
+      <div id="terminals-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        <!-- Injected dynamically -->
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ================= BOTTOM CARD: POWERED BY AK NEXUS ================= -->
+  <footer class="mt-8 mb-6 max-w-7xl w-full mx-auto px-4">
+    <div class="bg-white/80 backdrop-blur-xs border border-slate-200 rounded-2xl p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+        <span class="font-bold text-slate-700">Ideal Studio POS System</span>
+        <span class="text-slate-400">•</span>
+        <span class="text-slate-500 font-medium">Offline LAN Ready</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/manual.pdf" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-1.5 transition border border-slate-200">
+          <span>📄</span> <span>User Manual (PDF)</span>
+        </a>
+        <a href="tel:03325436545" class="px-3 py-1.5 bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 rounded-xl flex items-center gap-1.5 shadow-xs hover:border-indigo-300 transition">
+          <span class="text-indigo-600 font-black text-xs">⚡</span>
+          <span class="text-slate-600 font-semibold text-xs">Powered by</span>
+          <span class="font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600 tracking-tight text-xs">AK Nexus</span>
+          <span class="text-slate-400 text-[11px]">•</span>
+          <span class="font-bold text-slate-700 text-xs font-mono">0332-5436545</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= MODAL: ADD / EDIT INVENTORY ITEM ================= -->
+  <div id="modal-item" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+      
+      <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 id="modal-item-title" class="font-extrabold text-slate-900 text-base">Add New Product</h3>
+        <button onclick="closeItemModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+
+      <form id="item-form" onsubmit="handleItemFormSubmit(event)" class="p-5 flex flex-col gap-4 text-xs">
+        <input type="hidden" id="item-id-input">
+
+        <!-- Name -->
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Item Name *</label>
+          <input type="text" id="item-name-input" required placeholder="e.g. Passport Size Photos (8 Pcs)" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-medium text-sm">
+        </div>
+
+        <!-- SKU Code & Generator with Barcode/QR Scanner -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block font-bold text-slate-700">Item Barcode / SKU *</label>
+              <span class="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">🔫 Gun Scanner Active</span>
+            </div>
+            <div class="flex gap-1.5">
+              <input type="text" id="item-sku-input" required onchange="checkExistingSku(this.value)" placeholder="Scan or enter code (e.g. IS-1006)" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-mono font-bold">
+              <button type="button" onclick="generateAutoSku()" title="Auto Generate Code" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center gap-1 text-xs shrink-0">
+                <span>⚡ Auto</span>
+              </button>
+            </div>
+            <p id="sku-lookup-hint" class="text-[10px] text-slate-400 mt-1">Scan directly with your Touch 65 Barcode Gun</p>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Category</label>
+            <input type="text" id="item-category-input" list="categories-datalist" placeholder="Photography, Frames, Gifts..." class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-medium">
+            <datalist id="categories-datalist"></datalist>
+          </div>
+        </div>
+
+        <!-- Prices -->
+        <div class="grid grid-cols-2 gap-3">
+          <div id="item-cost-wrapper">
+            <label class="block font-bold text-slate-700 mb-1">Cost Price (Rs.) <span class="text-slate-400 font-normal">(Admin Only)</span></label>
+            <input type="number" id="item-cost-input" min="0" step="any" placeholder="0" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Selling Price (Rs.) *</label>
+            <input type="number" id="item-sell-input" required min="0" step="any" placeholder="300" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-extrabold text-indigo-700">
+          </div>
+        </div>
+
+        <!-- Quantity & Alert -->
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Quantity *</label>
+            <input type="number" id="item-qty-input" required min="0" placeholder="50" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Low Stock Alert</label>
+            <input type="number" id="item-min-stock-input" value="5" min="0" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Unit</label>
+            <input type="text" id="item-unit-input" value="Pcs" placeholder="Pcs / Set" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-medium">
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Notes / Description (Optional)</label>
+          <input type="text" id="item-notes-input" placeholder="e.g. Glossy paper, 8 pieces sheet" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-medium">
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2 border border-slate-300 hover:bg-slate-50 rounded-xl font-bold text-slate-600">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-extrabold shadow-md shadow-indigo-100">Save Item</button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+
+
+  <!-- ================= MODAL: SINGLE TINY QR STICKER PREVIEW & PRINT ================= -->
+  <div id="modal-single-sticker" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
+      
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="font-extrabold text-slate-900 text-sm">Tiny QR Sticker Preview</h3>
+        <button onclick="closeSingleStickerModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+      </div>
+
+      <div class="p-6 flex flex-col items-center justify-center bg-slate-100">
+        
+        <!-- The Printable Sticker Box -->
+        <div id="single-sticker-print-area" class="bg-white border-2 border-slate-800 rounded-xl p-3 shadow-md flex flex-col justify-between w-[280px] h-[140px] box-border">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1">
+            <span class="text-[9px] font-black uppercase text-indigo-700 tracking-wider">Ideal Studio</span>
+            <span id="sticker-preview-category" class="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Category</span>
+          </div>
+          <div class="my-1 text-center">
+            <h4 id="sticker-preview-name" class="font-extrabold text-slate-900 text-sm leading-snug line-clamp-2">Item Name</h4>
+          </div>
+          <div class="flex items-center justify-center overflow-hidden">
+            <svg id="sticker-preview-barcode" class="max-w-full"></svg>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-500 mt-4 text-center">Standard Barcode Sticker Size: ~50mm x 30mm (Ready for Touch 65 Gun)</p>
+      </div>
+
+      <div class="p-3 border-t border-slate-200 flex items-center justify-end gap-2 bg-slate-50">
+        <button id="download-barcode-btn" class="px-3 py-1.5 border border-slate-300 hover:bg-slate-100 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-1">
+          <span>💾 Save PNG</span>
+        </button>
+        <button onclick="printSingleSticker()" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
+          <span>🖨️ Print Label</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= MODAL: RECEIPT PREVIEW & PRINT ================= -->
+  <div id="modal-receipt" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
+      
+      <div class="p-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="font-extrabold text-slate-900 text-sm">Bill Receipt</h3>
+        <button onclick="closeReceiptModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+      </div>
+
+      <!-- Printable Thermal Receipt Content -->
+      <div class="p-4 overflow-y-auto flex-1 bg-slate-50">
+        <div id="printable-receipt" class="bg-white p-4 border border-slate-200 shadow-sm rounded-lg text-slate-800 text-xs font-mono">
+          
+          <!-- Store Header -->
+          <div class="text-center pb-2 border-b border-dashed border-slate-300">
+            <h2 class="text-base font-black text-slate-900 tracking-wider uppercase">Ideal Studio</h2>
+            <p class="text-[10px] text-slate-600">Photography & Custom Frames</p>
+            <p id="rec-store-phone" class="text-[11px] font-bold text-slate-800">Mob: 03445044064</p>
+          </div>
+
+          <!-- Invoice Meta -->
+          <div class="py-2 border-b border-dashed border-slate-300 text-[10px] space-y-0.5">
+            <div class="flex justify-between">
+              <span>Invoice:</span>
+              <span id="rec-invoice-no" class="font-bold text-slate-900">INV-0001</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Date:</span>
+              <span id="rec-date-time">2026-11-12 12:00</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Customer:</span>
+              <span id="rec-customer-name">Walk-in Customer</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Payment:</span>
+              <span id="rec-payment-method">Cash</span>
+            </div>
+            <div class="flex justify-between">
+              <span>System:</span>
+              <span id="rec-terminal-name" class="font-bold text-slate-900">Counter 1 - Main System</span>
+            </div>
+            <div id="rec-system-pc-row" class="flex justify-between">
+              <span>Device:</span>
+              <span id="rec-system-pc" class="font-semibold text-slate-800">-</span>
+            </div>
+          </div>
+
+          <!-- Items Table -->
+          <div class="py-2 border-b border-dashed border-slate-300">
+            <table class="w-full text-left text-[11px]">
+              <thead>
+                <tr class="border-b border-slate-200 font-bold">
+                  <th class="py-1">Item</th>
+                  <th class="py-1 text-center">Qty</th>
+                  <th class="py-1 text-right">Price</th>
+                  <th class="py-1 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody id="rec-items-tbody" class="divide-y divide-slate-100">
+                <!-- Injected items -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Totals Calculation -->
+          <div class="py-2 border-b border-dashed border-slate-300 text-[11px] space-y-1">
+            <div class="flex justify-between">
+              <span>Subtotal:</span>
+              <span id="rec-subtotal">Rs. 0</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>Discount:</span>
+              <span id="rec-discount">Rs. 0</span>
+            </div>
+            <div class="flex justify-between font-bold text-slate-900 text-xs pt-1 border-t border-slate-200">
+              <span>NET TOTAL:</span>
+              <span id="rec-net-total">Rs. 0</span>
+            </div>
+            <div id="rec-cash-details" class="pt-1 text-[10px] space-y-0.5">
+              <div class="flex justify-between">
+                <span>Received:</span>
+                <span id="rec-received">Rs. 0</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Change:</span>
+                <span id="rec-change">Rs. 0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer Message -->
+          <div class="text-center pt-3 text-[10px] text-slate-500">
+            <p>Thank you for choosing Ideal Studio!</p>
+            <p class="text-[9px] font-bold text-slate-600 mt-0.5">Powered by AK Nexus (0332-5436545)</p>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="p-3 border-t border-slate-200 flex items-center justify-end gap-2 bg-slate-50">
+        <button onclick="closeReceiptModal()" class="px-4 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-600">Close</button>
+        <button onclick="printReceipt()" class="px-5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
+          <span>🖨️ Print Receipt</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ADMIN PIN UNLOCK ================= -->
+  <div id="modal-pin" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xs w-full overflow-hidden border border-slate-200 p-6 text-center">
+      <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-2xl mx-auto flex items-center justify-center text-xl font-bold mb-3">
+        🔒
+      </div>
+      <h3 class="font-extrabold text-slate-900 text-base">Enter Admin PIN</h3>
+      <p class="text-xs text-slate-500 mt-1 mb-4">Default PIN is <strong class="text-indigo-600">1234</strong></p>
+
+      <form onsubmit="handlePinSubmit(event)" class="space-y-3">
+        <input type="password" id="admin-pin-input" maxlength="6" autofocus placeholder="****" class="w-full text-center text-2xl tracking-widest font-mono py-2.5 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-bold">
+        <p id="pin-error-msg" class="text-xs text-rose-600 font-semibold hidden">Incorrect PIN. Try again.</p>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closePinModal()" class="w-1/2 py-2 border border-slate-300 rounded-xl font-bold text-xs text-slate-600">Cancel</button>
+          <button type="submit" class="w-1/2 py-2 bg-indigo-600 text-white rounded-xl font-extrabold text-xs shadow-md shadow-indigo-100">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: WELCOME & PROMOTIONAL PANEL (AK NEXUS) ================= -->
+  <div id="modal-welcome" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
+      
+      <!-- Gradient Header -->
+      <div class="bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-700 p-6 text-white text-center relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-white/10 rounded-full blur-xl"></div>
+        <div class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md mx-auto flex items-center justify-center text-3xl mb-3 shadow-inner">
+          📸
+        </div>
+        <h2 class="text-2xl font-black tracking-tight">Welcome to Ideal Studio POS</h2>
+        <p class="text-xs text-indigo-100 mt-1 font-medium">Smart Retail POS & Multi-Station Inventory Management</p>
+      </div>
+
+      <!-- Content -->
+      <div class="p-6 flex flex-col gap-4">
+        
+        <!-- Highlighted Service Card (English) -->
+        <div class="bg-gradient-to-br from-indigo-50/90 to-purple-50/90 border-2 border-indigo-200 rounded-2xl p-4 shadow-xs">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping"></span>
+            <span class="text-xs font-black uppercase tracking-wider text-indigo-700">Need Custom Software or POS?</span>
+          </div>
+          <h4 class="font-black text-slate-900 text-sm leading-snug">
+            Tailor-Made POS, Web & Mobile Applications by AK Nexus
+          </h4>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            Looking for a customized Point of Sale system, inventory tracker, mobile billing app, or retail management software for your business? We build fast, reliable, and offline-capable software tailored specifically to your workflow.
+          </p>
+
+          <!-- Contact Box -->
+          <div class="mt-3 pt-3 border-t border-indigo-100 flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <p class="text-[10px] text-slate-500 uppercase font-bold">Direct Developer Helpline</p>
+              <p class="text-sm font-black text-indigo-700 font-mono">0332-5436545</p>
+            </div>
+            <a href="https://wa.me/923325436545" target="_blank" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+              <span>💬 WhatsApp Us</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pt-2">
+          <button onclick="closeWelcomeModal()" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2">
+            <span>🚀 Continue to POS Counter</span>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CHANGE ADMIN PIN ================= -->
+  <div id="modal-change-pin" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="font-extrabold text-slate-900 text-sm">Change Admin Password / PIN</h3>
+        <button onclick="closeChangePinModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+
+      <form onsubmit="handleChangePinSubmit(event)" class="p-5 flex flex-col gap-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Current PIN *</label>
+          <input type="password" id="current-pin-input" required placeholder="Enter current PIN (e.g. 1234)" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-mono font-bold text-sm">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">New PIN (4 to 8 digits) *</label>
+          <input type="password" id="new-pin-input" required minlength="4" maxlength="8" placeholder="Enter new PIN" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-mono font-bold text-sm">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Confirm New PIN *</label>
+          <input type="password" id="confirm-pin-input" required minlength="4" maxlength="8" placeholder="Re-type new PIN" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-mono font-bold text-sm">
+        </div>
+        <p id="change-pin-error" class="text-rose-600 font-bold hidden"></p>
+
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeChangePinModal()" class="px-4 py-2 border border-slate-300 rounded-xl font-bold text-slate-600">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-md shadow-indigo-100">Save PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ADD / RENAME TERMINAL ================= -->
+  <div id="modal-terminal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 id="modal-terminal-title" class="font-extrabold text-slate-900 text-sm">Add New System / Counter</h3>
+        <button onclick="closeTerminalModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+
+      <form onsubmit="handleTerminalSubmit(event)" class="p-5 flex flex-col gap-3 text-xs">
+        <input type="hidden" id="terminal-edit-id">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Counter / PC Name *</label>
+          <input type="text" id="terminal-name-input" required placeholder="e.g. Counter 2 - Reception PC" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-semibold text-sm">
+          <p class="text-[10px] text-slate-400 mt-1">All sales processed from this PC will be recorded under this name</p>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeTerminalModal()" class="px-4 py-2 border border-slate-300 rounded-xl font-bold text-slate-600">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-md shadow-indigo-100">Save System</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= HIDDEN PRINTABLE CONTAINERS ================= -->
+  <!-- Container for batch printing multiple sticker labels on standard sheet -->
+  <div id="stickers-sheet-area" class="hidden"></div>
+  <!-- Container for printable financial sales report -->
+  <div id="printable-report" class="hidden"></div>
+
+  <!-- ================= FULLSCREEN KILL-SWITCH LOCK OVERLAY ================= -->
+  <div id="license-lock-overlay" class="fixed inset-0 z-[99999] bg-slate-950/95 backdrop-blur-md hidden flex items-center justify-center p-4 select-none">
+    <div class="max-w-md w-full bg-slate-900 border border-rose-500/30 rounded-3xl p-6 sm:p-8 text-center shadow-2xl relative overflow-hidden">
+      <div class="w-20 h-20 bg-rose-500/10 text-rose-500 border border-rose-500/20 rounded-3xl flex items-center justify-center mx-auto mb-5 text-4xl shadow-inner animate-pulse">
+        🔒
+      </div>
+      <h2 class="text-xl sm:text-2xl font-black text-white tracking-tight">System License Suspended</h2>
+      <p id="lock-screen-message" class="text-rose-300 text-xs sm:text-sm font-medium mt-2 leading-relaxed bg-rose-950/40 border border-rose-900/60 rounded-2xl p-3">
+        System License Suspended: Payment clearance required. Please contact 0332-5436545.
+      </p>
+      
+      <!-- Contact Info Card -->
+      <div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-4 mt-5 text-left text-xs space-y-1.5">
+        <div class="flex justify-between items-center text-slate-400">
+          <span>Developer Support:</span>
+          <span class="text-indigo-400 font-bold">AK Nexus</span>
+        </div>
+        <div class="flex justify-between items-center text-slate-200 font-bold">
+          <span>Helpline / WhatsApp:</span>
+          <span class="text-emerald-400 font-mono text-sm">0332-5436545</span>
+        </div>
+        <div class="flex justify-between items-center text-slate-400">
+          <span>Registered System ID:</span>
+          <span id="lock-client-id" class="text-slate-300 font-mono font-bold">ideal_studio_pos_main</span>
+        </div>
+      </div>
+
+      <!-- Emergency Key Input -->
+      <div class="mt-5">
+        <p class="text-[11px] text-slate-400 mb-2 font-medium">Have an emergency activation key or cleared payment?</p>
+        <div class="flex gap-2">
+          <input type="text" id="emergency-unlock-key" placeholder="Enter key (e.g. AKN-XXXX-XXXX)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white uppercase font-mono tracking-wider focus:outline-none focus:border-rose-500">
+          <button onclick="submitEmergencyUnlock()" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition shadow-lg shadow-rose-900/40 shrink-0">
+            Unlock
+          </button>
+        </div>
+        <p id="unlock-feedback" class="text-[11px] font-bold mt-2 text-rose-400 hidden"></p>
+      </div>
+
+      <!-- Live Re-check Button -->
+      <div class="mt-4 pt-4 border-t border-slate-800">
+        <button onclick="recheckLicenseLive()" id="btn-recheck-license" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+          <span>🔄 Re-check Online Status (After Payment)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= UPDATE NOTIFICATION MODAL ================= -->
+  <div id="modal-app-update" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-white rounded-3xl p-6 shadow-2xl border border-slate-200">
+      <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl mb-4">
+        🚀
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900">New Software Update Available!</h3>
+      <div class="flex items-center gap-2 mt-1">
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600" id="update-curr-ver">v1.0.0</span>
+        <span class="text-slate-400 text-xs font-bold">➔</span>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200" id="update-new-ver">v1.0.1</span>
+      </div>
+      <div class="mt-3">
+        <p class="text-[11px] font-bold text-slate-500 mb-1">What's New in this Update:</p>
+        <p id="update-release-notes" class="text-xs text-slate-600 p-3 bg-slate-50 rounded-xl border border-slate-100 max-h-32 overflow-y-auto leading-relaxed">
+          New features and stability updates from developer.
+        </p>
+      </div>
+      <div class="mt-3 p-2.5 bg-emerald-50/70 border border-emerald-200 rounded-xl flex items-center gap-2 text-[11px] text-emerald-800 font-medium">
+        <span>🛡️</span>
+        <span>Your database (products, sales & bills) is 100% safe and automatically backed up!</span>
+      </div>
+      <div class="mt-5 flex gap-2 justify-end">
+        <button onclick="closeUpdateModal()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">Later</button>
+        <button id="btn-apply-update" onclick="applySoftwareUpdate()" class="px-5 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md transition flex items-center gap-2">
+          <span>⬇️ Download & Install Update</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
